@@ -4,9 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ title }} | EduCluster</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='5.8.1') }}">
 </head>
-<body>
+<body class="{% if step == 0 %}page-dashboard{% endif %}">
 <div class="app-shell">
 
     <aside class="sidebar" id="sidebar">
@@ -14,7 +14,6 @@
             <div class="brand-mark"><span></span></div>
             <div>
                 <div class="brand-name">EduCluster</div>
-                <div class="brand-sub">Educational Analytics</div>
             </div>
         </a>
 
@@ -54,11 +53,11 @@
                 <strong>{{ (step / 5 * 100)|round|int }}%</strong>
             </div>
             <div class="progress-track"><div class="progress-fill" style="width:{{ (step / 5 * 100)|round|int }}%"></div></div>
-            <div class="status-card">
+            <div class="status-card {% if step == 0 %}off{% endif %}">
                 <span class="status-dot"></span>
                 <div>
                     <strong>Prototype</strong>
-                    <small>Alur analisis aktif</small>
+                    <small>{% if step == 0 %}Alur analisis tidak aktif{% else %}Alur analisis aktif{% endif %}</small>
                 </div>
             </div>
         </div>
@@ -68,7 +67,6 @@
         <header class="topbar">
             <button class="menu-button" onclick="toggleSidebar()">☰</button>
             <div class="top-title">
-                <div class="breadcrumb">EduCluster / {{ title }}</div>
                 <h1>{{ title }}</h1>
             </div>
             {% if step > 0 %}
@@ -80,9 +78,14 @@
         </header>
 
         {% with messages = get_flashed_messages(with_categories=true) %}
-          {% if messages %}
+          {# pesan "card-*" ditampilkan di dalam kartu upload masing-masing #}
+          {% set umum = [] %}
+          {% for category, message in messages %}
+            {% if not category.startswith('card-') %}{% set _ = umum.append((category, message)) %}{% endif %}
+          {% endfor %}
+          {% if umum %}
             <div class="flash-wrap">
-              {% for category, message in messages %}
+              {% for category, message in umum %}
                 <div class="flash {{ category }}">{{ message }}</div>
               {% endfor %}
             </div>
@@ -94,6 +97,6 @@
         </section>
     </main>
 </div>
-<script src="{{ url_for('static', filename='app.js') }}"></script>
+<script src="{{ url_for('static', filename='app.js', v='5.8.1') }}"></script>
 </body>
 </html>

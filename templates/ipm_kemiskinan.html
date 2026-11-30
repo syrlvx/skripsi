@@ -1,49 +1,49 @@
 {% extends "base.html" %}
+{% from "_macros.html" import upload_warning, upload_ok %}
 {% block content %}
 
 <div class="page-head">
-    <span class="eyebrow">TAHAP 03</span>
     <h2>Data IPM & Kemiskinan</h2>
-    <p>Masukkan dua dataset pendukung. Keduanya berada pada tahap yang sama tetapi tetap berupa file terpisah.</p>
+    <p>Upload file IPM dan Kemiskinan secara terpisah.</p>
 </div>
 
-<form method="post" enctype="multipart/form-data">
 <div class="support-grid">
-    <div class="support-card">
+{% for key, judul, sub, icon, kolom, contoh in [
+    ('ipm', 'Data IPM', 'Indeks Pembangunan Manusia', '↗', 'IPM_', 'IPM'),
+    ('kemiskinan', 'Data Kemiskinan', 'Tingkat Kemiskinan (%)', 'Rp', 'Kemiskinan_', 'Persentase penduduk miskin')
+] %}
+    <form class="support-card" method="post" enctype="multipart/form-data">
+        <input type="hidden" name="jenis" value="{{ key }}">
         <div class="support-title">
-            <div class="support-icon">↗</div>
-            <div><h3>Data IPM</h3><p>Indeks Pembangunan Manusia</p></div>
+            <div class="support-icon {% if key == 'kemiskinan' %}money{% endif %}">{{ icon }}</div>
+            <div><h3>{{ judul }}</h3><p>{{ sub }}</p></div>
         </div>
         <label class="dropzone large">
-            <input type="file" name="ipm_file" accept=".xlsx,.xls" onchange="showFileName(this)">
+            <input type="file" name="file" accept=".xlsx,.xls" onchange="showFileName(this)">
             <span class="upload-symbol">↑</span>
-            <strong>Pilih File IPM</strong>
+            <strong>Pilih File {{ 'IPM' if key == 'ipm' else 'Kemiskinan' }}</strong>
             <small>Format .XLSX / .XLS</small>
             <span class="file-name"></span>
         </label>
-        {% if state.ipm %}<div class="file-ok">✓ {{ state.ipm }}</div>{% endif %}
-    </div>
 
-    <div class="support-card">
-        <div class="support-title">
-            <div class="support-icon money">Rp</div>
-            <div><h3>Data Kemiskinan</h3><p>Tingkat Kemiskinan</p></div>
-        </div>
-        <label class="dropzone large">
-            <input type="file" name="kemiskinan_file" accept=".xlsx,.xls" onchange="showFileName(this)">
-            <span class="upload-symbol">↑</span>
-            <strong>Pilih File Kemiskinan</strong>
-            <small>Format .XLSX / .XLS</small>
-            <span class="file-name"></span>
-        </label>
-        {% if state.kemiskinan %}<div class="file-ok">✓ {{ state.kemiskinan }}</div>{% endif %}
-    </div>
+        {{ upload_warning(key) }}
+        {{ upload_ok(state[key], state.info[key]) }}
+
+        <button class="btn primary full" type="submit" disabled>Upload Data {{ 'IPM' if key == 'ipm' else 'Kemiskinan' }}</button>
+</form>
+{% endfor %}
 </div>
+
+<details class="format-box format-shared">
+    <summary>Format file yang diterima</summary>
+    <p>Kolom pertama nama kab/kota, lalu satu kolom per tahun.</p>
+    <div class="format-cols"><span>Kabupaten_Kota</span><span>2021</span><span>2022</span><span>2023</span><span>2024</span><span class="opt">…</span></div>
+    <p>Judul kolom tahun boleh <b>2021</b> atau <b>IPM_2021</b> / <b>Kemiskinan_2021</b>. Nilai berupa angka 0–100; data Kemiskinan dalam persentase.</p>
+</details>
 
 <div class="page-actions">
     <a class="btn secondary" href="{{ url_for('data_pendidikan') }}">← Kembali</a>
-    <button class="btn primary big" type="submit">Simpan & Lanjut ke Review →</button>
+    <a class="btn primary big" href="{{ url_for('review') }}">Lanjut ke Review →</a>
 </div>
-</form>
 
 {% endblock %}

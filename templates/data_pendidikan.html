@@ -1,10 +1,10 @@
 {% extends "base.html" %}
+{% from "_macros.html" import upload_warning, upload_ok %}
 {% block content %}
 
 <div class="page-head">
-    <span class="eyebrow">TAHAP 02</span>
     <h2>Masukkan Data Pendidikan</h2>
-    <p>Upload file Excel untuk setiap jenjang yang sudah kamu pilih pada tahap sebelumnya.</p>
+    <p>Upload satu file Excel per jenjang.</p>
 </div>
 
 <div class="selected-strip">
@@ -31,15 +31,24 @@
         <span class="file-name"></span>
     </label>
 
-    {% if state.pendidikan[code] %}
-        <div class="file-ok">✓ {{ state.pendidikan[code] }}</div>
-    {% endif %}
+    {{ upload_warning(code) }}
+    {{ upload_ok(state.pendidikan[code], state.info[code]) }}
 
-    <button class="btn primary full" type="submit">Upload Data {{ code }}</button>
+    <button class="btn primary full" type="submit" disabled>Upload Data {{ code }}</button>
 </form>
 {% endif %}
 {% endfor %}
 </div>
+
+<details class="format-box format-shared">
+        <summary>Format file yang diterima</summary>
+        <p>Satu baris = satu kab/kota per tahun.</p>
+        <div class="format-cols">
+            {% for c in ['Periode','Provinsi','Kota/Kab','Status Sekolah','Sekolah','Siswa','Mengulang','Putus Sekolah','Kepala Sekolah dan Guru','Tenaga Kependidikan','Rombel','Ruang Kelas'] %}<span>{{ c }}</span>{% endfor %}
+            <span class="opt">Kode Provinsi</span><span class="opt">Kode Kota/Kab</span>
+        </div>
+        <p>Kolom abu-abu opsional. Status Sekolah: "Negeri dan Swasta".</p>
+    </details>
 
 <div class="page-actions">
     <a class="btn secondary" href="{{ url_for('jenjang') }}">← Kembali</a>

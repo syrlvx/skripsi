@@ -1,2 +1,9 @@
 Flask>=3.0,<4.0
 openpyxl>=3.1,<4.0
+pandas>=2.0
+numpy
+scipy
+scikit-learn
+matplotlib
+linearmodels>=6.0
+statsmodels>=0.14

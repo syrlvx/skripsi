@@ -1,0 +1,21 @@
+{# Kotak peringatan format file, tampil di dalam kartu upload bila validasi gagal #}
+{% macro upload_warning(key) %}
+  {% for category, message in get_flashed_messages(with_categories=true) if category == 'card-error:' ~ key %}
+  <div class="attention" role="alert">
+    <span class="attention-icon">!</span>
+    <div>
+      <strong>Format file tidak sesuai, file tidak diunggah</strong>
+      <ul>{% for baris in message.split('\n') if baris.strip() %}<li>{{ baris }}</li>{% endfor %}</ul>
+    </div>
+  </div>
+  {% endfor %}
+{% endmacro %}
+
+{# Status file yang sudah berhasil diunggah #}
+{% macro upload_ok(nama, info) %}
+  {% if nama %}
+  <div class="file-ok">✓ {{ nama }}
+    {% if info %}<small>{{ info.n_wilayah }} kab/kota · periode {{ info.periode }}</small>{% endif %}
+  </div>
+  {% endif %}
+{% endmacro %}

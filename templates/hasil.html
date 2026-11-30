@@ -1,30 +1,125 @@
 {% extends "base.html" %}
 {% block content %}
 
-<div class="page-head centered">
-    <span class="eyebrow">TAHAP 05</span>
-    <h2>Hasil Analisis</h2>
-    <p>Halaman akhir untuk menampilkan hasil segmentasi, evaluasi, dan visualisasi penelitian.</p>
+<div class="page-head">
+  <span class="eyebrow">HASIL ANALISIS PENDIDIKAN</span>
+  <h2 id="hasilJudul">{{ aktif }} <span class="sep">|</span> {{ hasil[aktif].periode }}</h2>
 </div>
 
-<div class="result-placeholder">
-    <div class="result-icon">◉</div>
-    <h2>Hasil analisis akan tampil di sini</h2>
-    <p>Area ini siap dihubungkan dengan backend analisis Python untuk preprocessing, Hierarchical Clustering, evaluasi cluster, Decision Tree, tabel profil wilayah, dan visualisasi.</p>
-    <div class="result-tags">
-        <span>Cluster</span><span>Dendrogram</span><span>Decision Tree</span><span>Profil Wilayah</span>
+{% if hasil|length > 1 %}
+<div class="tabs" role="tablist">
+  {% for j, h in hasil.items() %}
+  <button type="button" class="tab {% if j == aktif %}active{% endif %}" data-jenjang="{{ j }}" role="tab">{{ j }}</button>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% for j, h in hasil.items() %}
+<section class="jenjang-panel" data-jenjang="{{ j }}" data-periode="{{ h.periode }}" {% if j != aktif %}hidden{% endif %}>
+
+  <div class="stat-cards">
+    <div class="stat-card"><strong>{{ h.k }}</strong><span>Jumlah Cluster</span></div>
+    <div class="stat-card"><strong>{{ h.silhouette|fid(3) }}</strong><span>Silhouette Score</span></div>
+    <div class="stat-card"><strong>{{ h.davies_bouldin|fid(3) }}</strong><span>Davies-Bouldin Index</span></div>
+    <div class="stat-card"><strong>{{ h.n_wilayah }}</strong><span>Kabupaten/Kota</span></div>
+  </div>
+
+  <form class="k-form" method="get" action="{{ url_for('hasil') }}">
+    <input type="hidden" name="tab" value="{{ j }}">
+    {% for j2, h2 in hasil.items() if j2 != j %}<input type="hidden" name="k_{{ j2 }}" value="{{ h2.k }}">{% endfor %}
+    <label for="k-{{ j }}">Jumlah cluster</label>
+    <select id="k-{{ j }}" name="k_{{ j }}">
+      {% for n in range(h.k_min, h.k_max + 1) %}<option value="{{ n }}" {% if n == h.k %}selected{% endif %}>{{ n }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="btn primary">Terapkan</button>
+  </form>
+
+  <div class="cari-peta">
+  <div class="search-box">
+    <label for="cari-{{ j }}">Cari Kabupaten/Kota</label>
+    <div class="search-input-wrap">
+      <input type="search" id="cari-{{ j }}" class="cari-input" placeholder="Cari nama wilayah" autocomplete="off">
+      <ul class="suggest" hidden></ul>
     </div>
-</div>
+    <div class="filter-row">
+      <div><label>Provinsi</label><select class="f-prov"><option value="">Semua provinsi</option></select></div>
+      <div><label>Cluster</label>
+        <select class="f-cluster"><option value="">Semua cluster</option>{% for r in h.ringkas %}<option value="{{ r.cluster }}">Cluster {{ r.cluster }}</option>{% endfor %}</select></div>
+      <div><label>Jenis</label>
+        <select class="f-jenis"><option value="">Kabupaten &amp; Kota</option><option value="Kabupaten">Kabupaten</option><option value="Kota">Kota</option></select></div>
+      <div class="f-wide"><label>Atau pilih dari daftar <span class="f-count"></span></label><select class="f-wilayah"></select></div>
+    </div>
+    <div class="wilayah-result" hidden></div>
+  </div>
 
-<div class="result-grid">
-    <div class="result-box"><span>Jumlah Cluster</span><strong>—</strong></div>
-    <div class="result-box"><span>Silhouette Score</span><strong>—</strong></div>
-    <div class="result-box"><span>Jumlah Wilayah</span><strong>—</strong></div>
-</div>
+  {% if h.peta %}
+  <div class="peta-col">
+  <h3 class="sub-title">Peta Sebaran Cluster</h3>
+  {% if h.peta_tak_cocok %}<p class="muted small">{{ h.peta_tak_cocok }} wilayah tidak tampil di peta (tidak ada pada file batas).</p>{% endif %}
+  <div class="peta-box"><div class="peta-canvas"></div></div>
+  <script type="application/json" class="peta-data">{{ h.peta|tojson }}</script>
+  </div>
+  {% endif %}
+  </div>
+
+  <h3 class="sub-title">Ringkasan Cluster</h3>
+  <div class="cluster-tiles">
+    {% for r in h.ringkas %}
+    <button type="button" class="cluster-tile c{{ r.cluster }}" data-cluster="{{ r.cluster }}">
+      <span class="ct-head"><span class="ct-name">Cluster {{ r.cluster }}</span><span class="ct-ket">{{ r.singkat }}</span></span>
+      <strong>{{ r.n }} <small>wilayah</small></strong>
+      <span class="ct-meta">rata-rata {{ r.siswa|fid(0) }} siswa · {{ r.sekolah|fid(0) }} sekolah</span>
+    </button>
+    {% endfor %}
+  </div>
+  <div class="cluster-members" hidden></div>
+
+  <script type="application/json" class="wilayah-data">{{ {"wilayah": h.wilayah, "klaster": h.klaster, "ind": h.info_ind}|tojson }}</script>
+
+  <details class="detail-teknis">
+    <summary>Detail analisis</summary>
+
+    <h4>1. Dendrogram</h4>
+        <img class="chart" src="data:image/png;base64,{{ h.img_dendro }}" alt="Dendrogram {{ j }}">
+
+    <h4>2. Evaluasi jumlah cluster</h4>
+    <img class="chart" src="data:image/png;base64,{{ h.img_evaluasi }}" alt="Evaluasi K {{ j }}">
+
+    <h4>3. Profil cluster</h4>
+    <div class="tbl-wrap"><table class="tbl">
+      <tr><th>Cluster</th><th>N wilayah</th>{% for c in ['Sekolah','Siswa','Mengulang','Putus_Sekolah','Guru','Tendik','Rombel','Ruang_Kelas'] %}<th>{{ c }}</th>{% endfor %}</tr>
+      {% for r in h.profil %}
+      <tr><td>{{ r.Cluster }}</td><td>{{ r.N_wilayah }}</td>
+        {% for c in ['Sekolah','Siswa','Mengulang','Putus_Sekolah','Guru','Tendik','Rombel','Ruang_Kelas'] %}<td>{{ r[c]|fid(1) }}</td>{% endfor %}</tr>
+      {% endfor %}
+    </table></div>
+
+    <h4>4. Tren per tahun dan analisis profiling</h4>
+    <img class="chart" src="data:image/png;base64,{{ h.img_tren }}" alt="Tren {{ j }}">
+    {% for p in h.narasi %}
+    <p class="narasi"><b>{{ p.judul }}.</b> {{ p.isi }}</p>
+    {% endfor %}
+
+    <h4>5. Panel Regression: indikator pendidikan terhadap IPM &amp; Kemiskinan</h4>
+    <p class="muted small">Satu model per Y, delapan indikator (Z-score) bersamaan, model FEM/REM dipilih otomatis. Signifikan bila p &lt; 0,05. Hasil bersifat asosiatif.
+       {% if not h.seimbang %}<br>{{ h.n_tdk_lengkap }} kab/kota tidak memiliki semua tahun.{% endif %}</p>
+    {% for g in h.regresi.galat %}<div class="attention"><span class="attention-icon">!</span><div><strong>Sebagian analisis gagal</strong><ul><li>{{ g }}</li></ul></div></div>{% endfor %}
+    {% for m in h.regresi.model %}
+    <p><b>{{ m.Y }}</b> <span class="muted">· Model {{ m.model }} · R² within {{ m.r2_within|fid(3) }}</span>. {{ m.ringkas }}</p>
+    <div class="tbl-wrap"><table class="tbl tbl-regresi">
+      <tr><th>Indikator</th><th>Koefisien</th><th>SE</th><th>p</th><th>Hubungan</th></tr>
+      {% for b in m.baris %}
+      <tr class="{{ 'sig' if b.sig else '' }}"><td>{{ b.indikator }}</td><td>{{ b.koef|fid(3) }}</td><td>{{ b.se|fid(3) }}</td><td>{{ b.p|fp }}</td><td>{{ b.hubungan }}</td></tr>
+      {% endfor %}
+    </table></div>
+    {% endfor %}
+  </details>
+</section>
+{% endfor %}
 
 <div class="page-actions">
-    <a class="btn secondary" href="{{ url_for('review') }}">← Kembali ke Review</a>
-    <a class="btn primary" href="{{ url_for('dashboard') }}">Kembali ke Dashboard</a>
+  <a class="btn secondary" href="{{ url_for('review') }}">← Kembali ke Review</a>
+  <a class="btn primary" href="{{ url_for('dashboard') }}">Kembali ke Dashboard</a>
 </div>
-
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
 {% endblock %}
