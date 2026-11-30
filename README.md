@@ -48,3 +48,4 @@ templates/              halaman HTML
 static/                 app.js, style.css, geo/kabkota.geojson
 uploads/                file unggahan sementara
 ```
+
